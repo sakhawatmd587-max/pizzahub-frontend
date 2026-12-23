@@ -11,23 +11,35 @@ export default function AdminSettingsPage() {
           <ShieldCheck className="h-5 w-5 text-red-700 dark:text-red-400" /> Creating the first admin account
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Admin accounts can never be created from signup or the API. Register a normal account first, then promote it directly in MongoDB.
-          Better Auth stores users in the <code className="rounded bg-muted px-1 py-0.5 text-xs">user</code> collection of the
-          configured database (server env <code className="rounded bg-muted px-1 py-0.5 text-xs">DB_NAME</code>, default <code className="rounded bg-muted px-1 py-0.5 text-xs">pizzahub</code>).
+          Admin accounts can never be created from signup or any public API. The only secure path is
+          server-side bootstrap from environment variables: set{" "}
+          <code className="rounded bg-muted px-1 py-0.5 text-xs">ADMIN_EMAIL</code> and{" "}
+          <code className="rounded bg-muted px-1 py-0.5 text-xs">ADMIN_PASSWORD</code> (and optionally{" "}
+          <code className="rounded bg-muted px-1 py-0.5 text-xs">ADMIN_NAME</code>) in the Express
+          server&apos;s environment, then restart/redeploy the server (or run{" "}
+          <code className="rounded bg-muted px-1 py-0.5 text-xs">npm run create-admin</code> in{" "}
+          <code className="rounded bg-muted px-1 py-0.5 text-xs">pizzahub-server</code>). On startup the
+          server creates that account if missing, promotes it to{" "}
+          <code className="rounded bg-muted px-1 py-0.5 text-xs">&quot;admin&quot;</code>, and stores only
+          the Better Auth password hash for <code className="rounded bg-muted px-1 py-0.5 text-xs">ADMIN_PASSWORD</code>.
+          Remove the variables from the host (and rotate the password) once the admin exists and can log in.
+          Existing user records are updated in place; the password hash is only rewritten when it differs from{" "}
+          <code className="rounded bg-muted px-1 py-0.5 text-xs">ADMIN_PASSWORD</code>.
         </p>
-        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm">
-          <li>Sign up with email/password (or Google) for the future admin.</li>
-          <li>Open MongoDB Atlas → the project database → <code className="rounded bg-muted px-1 py-0.5 text-xs">user</code> collection.</li>
-          <li>Find that user by email and edit the document.</li>
-          <li>Set <code className="rounded bg-muted px-1 py-0.5 text-xs">role</code> to <code className="rounded bg-muted px-1 py-0.5 text-xs">&quot;admin&quot;</code>. Leave <code className="rounded bg-muted px-1 py-0.5 text-xs">premium</code> as-is.</li>
-          <li>Log out and back in — the admin dashboard appears automatically.</li>
-        </ol>
+        <p className="mt-2 text-xs text-muted-foreground">
+          The admin account is stored in the <code className="rounded bg-muted px-1 py-0.5 text-xs">user</code> collection
+          of the configured database (server env <code className="rounded bg-muted px-1 py-0.5 text-xs">DB_NAME</code>,
+          default <code className="rounded bg-muted px-1 py-0.5 text-xs">pizzahub</code>). Manual MongoDB role edits
+          are only a break-glass fallback.
+        </p>
         <div className="mt-4 overflow-x-auto rounded-xl bg-red-950 p-4 text-xs leading-relaxed text-red-100">
-          <p className="flex items-center gap-2 font-semibold text-white"><Code2 className="h-4 w-4" /> mongosh equivalent</p>
-          <pre className="mt-2 whitespace-pre">{`db.user.updateOne(
-  { email: "you@example.com" },
-  { $set: { role: "admin" } }
-)`}</pre>
+          <p className="flex items-center gap-2 font-semibold text-white"><Code2 className="h-4 w-4" /> server-side bootstrap</p>
+          <pre className="mt-2 whitespace-pre">{`# pizzahub-server/.env (never committed, never prefixed NEXT_PUBLIC_)
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=<at-least-8-chars>
+ADMIN_NAME=Administrator   # optional
+
+npm run create-admin       # or just start/deploy the server`}</pre>
         </div>
       </section>
 

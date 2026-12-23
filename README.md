@@ -31,7 +31,7 @@ npm run dev                 # http://localhost:3000
 ```
 
 Scripts: `npm run dev` · `npm run build` · `npm run lint` (client);
-`npm start` / `npm run dev` (server).
+`npm start` / `npm run dev` / `npm run create-admin` (server).
 
 ## Environment variables
 
@@ -43,14 +43,33 @@ Client (`.env.local`, public values only):
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key (optional) |
 
 Server (`../pizzahub-server/.env`, secrets never leave the server): `PORT`,
-`MONGODB_URI`, `DB_NAME`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`,
+`MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (public https URL of the
+Express API; drives the Google OAuth redirect URI and JWT issuer/audience),
 `FRONTEND_URL`, `CLIENT_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `STRIPE_SECRET_KEY`, `STRIPE_PREMIUM_PRICE_ID` (your recurring price;
 `STRIPE_PRICE_ID` accepted as an alias), `STRIPE_WEBHOOK_SECRET`,
-`IMGBB_API_KEY`. See `../pizzahub-server/.env.example` for the annotated list.
+`IMGBB_API_KEY`, and the optional first-admin bootstrap pair `ADMIN_EMAIL` /
+`ADMIN_PASSWORD` (see `../pizzahub-server/.env.example`).
 
-Roles: `user` (customer), `vendor`, `admin`. Admins can never self-register —
-promote an account in MongoDB: `db.user.updateOne({ email }, { $set: { role: "admin" } })`.
+Roles: `user` (customer), `vendor`, `admin`. Admins can never self-register
+from signup or any public API. Create/promote the admin securely from the
+server-only environment:
+
+```bash
+# in ../pizzahub-server/.env (never in the client, never committed)
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=<at-least-8-chars>
+# optional: ADMIN_NAME=Administrator
+
+cd ../pizzahub-server && npm run create-admin   # or just start/deploy the server
+```
+
+On startup (or via `npm run create-admin`) the server creates the account if
+missing, sets `role: "admin"`, and stores only a Better Auth password hash of
+`ADMIN_PASSWORD`. Remove `ADMIN_PASSWORD` from the host after the first
+successful login and rotate it as needed. Google sign-up always creates a
+customer account; existing vendors can link Google by signing in with the
+same email.
 
 ## Advanced Search & Sorting (public Browse Menu)
 

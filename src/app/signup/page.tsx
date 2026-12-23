@@ -84,13 +84,17 @@ function SignupInner() {
 
 
   const google = async () => {
-    await signIn.social({
+    // Google sign-up always creates a customer account server-side (the
+    // requested role is not trusted for OAuth sign-ups). The callback must be
+    // an absolute URL on the trusted frontend origin because Better Auth
+    // redirects to it verbatim after the OAuth callback.
+    const { error: err } = await signIn.social({
       provider: "google",
       callbackURL: `${window.location.origin}/dashboard`,
-      additionalData: {
-        role,
-      },
     });
+    if (err) {
+      setError(err.message || "Could not start Google sign-up.");
+    }
   };
 
   return (

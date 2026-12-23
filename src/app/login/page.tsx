@@ -5,13 +5,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Flame, Loader2 } from "lucide-react";
 import { signIn } from "@/lib/auth-client";
+import { dashboardPathForRole, safeNextPath, type Role } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { inputClass, labelClass } from "@/components/shared";
 
 function LoginInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/dashboard";
+  // Only same-origin relative paths are accepted (?next=//evil.com is rejected).
+  const next = safeNextPath(searchParams.get("next")) ?? "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -21,19 +23,35 @@ function LoginInner() {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const { error: err } = await signIn.email({ email, password });
-    setBusy(false);
+    const { data, error: err } = await signIn.email({ email, password });
     if (err) {
+      setBusy(false);
       setError(err.message || "Could not log in. Check your email and password.");
       return;
     }
-    router.push(next.startsWith("/") ? next : "/dashboard");
+    // Redirect using the role stored in MongoDB (surfaced in the Better Auth
+    // session user) — never a client-supplied role. Every role's home is the
+    // shared /dashboard, whose layout renders the matching workspace.
+    const role = (data?.user as { role?: string } | undefined)?.role as Role | undefined;
+    const destination = safeNextPath(searchParams.get("next")) ?? dashboardPathForRole(role || "user");
+    router.push(destination);
     router.refresh();
+    setBusy(false);
   };
 
   const google = async () => {
     setError("");
-    await signIn.social({ provider: "google", callbackURL: next.startsWith("/") ? next : "/dashboard" });
+    const { error: err } = await signIn.social({
+      provider: "google",
+      // Better Auth redirects to this value verbatim after the OAuth
+      // callback, so it must be an absolute URL on the trusted frontend
+      // origin (a relative "/dashboard" would resolve against the API
+      // origin). `next` is already restricted to a safe relative path.
+      callbackURL: `${window.location.origin}${next}`,
+    });
+    if (err) {
+      setError(err.message || "Could not start Google sign-in.");
+    }
   };
 
   return (
